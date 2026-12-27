@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Mölkky 2v2" />
+  <title>Mölkky 2v2 – AT, KB, MÁ, VT</title>
+  <style>
+    :root {
+      --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8;
+      --teamA:#2563eb; --teamB:#d97706;
+      --activeBg:#22c55e; --activeFg:#052e16;
+      --warn:#f59e0b; --bad:#ef4444; --pinsBtn:#0284c7;
+    }
+    * { box-sizing:border-box; min-width:0; }
+    html, body {
+      margin:0;
+      width:100%;
+      max-width:100%;
+      overflow-x:hidden;
+      font-family:system-ui,-apple-system,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      padding:
+        calc(10px + env(safe-area-inset-top))
+        calc(10px + env(safe-area-inset-right))
+        calc(44px + env(safe-area-inset-bottom))
+        calc(10px + env(safe-area-inset-left));
+    }
+    .wrap { width:100%; max-width:720px; margin:0 auto; display:grid; gap:10px; }
+    .card { width:100%; background:var(--card); border-radius:14px; padding:12px; border:1px solid rgba(255,255,255,.08); }
+    h1,h2,h3 { margin:0; }
+    h1 { font-size:20px; line-height:1.15; white-space:nowrap; }
+    h2 { font-size:18px; margin-bottom:4px; }
+    .muted { color:var(--muted); font-size:12px; }
+    .subtitle-line { margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .top-bar { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .stake-row { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+    .icon-toolbar { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px; }
+    .icon-labels { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:5px; text-align:center; }
+    .icon-labels span { font-size:12px; font-weight:700; color:var(--muted); }
+    button { border:0; border-radius:10px; padding:10px 10px; font-weight:700; cursor:pointer; background:#334155; color:#fff; font-size:14px; }
+    button.icon-btn {
+      height:68px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:6px;
+    }
+    button.icon-btn svg { height:52px; width:auto; max-width:100%; display:block; }
+    button.warn { background:var(--warn); color:#1c1917; }
+    button.bad { background:var(--bad); color:#fff; }
+    button.pins-toggle { background:var(--pinsBtn); color:#ffffff; }
+    button.pins-toggle:disabled { opacity:1; background:#1e3a5f; color:#ffffff; }
+    button.confirm-yes { background:#22c55e; color:#052e16; font-size:16px; padding:12px; }
+    button.confirm-no { background:#334155; color:#f8fafc; font-size:16px; padding:12px; border:1px solid rgba(255,255,255,.18); }
+    button:disabled { opacity:.38; cursor:not-allowed; }
+    input[type="number"] { width:80px; padding:6px 8px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:14px; }
+    .grid-scores { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+    .team-box { border-radius:12px; padding:11px; border:2px solid transparent; transition:.15s; }
+    .team-box.team-a { background:rgba(37,99,235,.18); border-color:rgba(96,165,250,.45); }
+    .team-box.team-b { background:rgba(217,119,6,.18); border-color:rgba(251,191,36,.45); }
+    .team-box.active {
+      background:var(--activeBg) !important;
+      color:var(--activeFg) !important;
+      border-color:#bbf7d0 !important;
+    }
+    .team-box.active .muted { color:#052e16; font-weight:600; }
+    .big { font-size:32px; font-weight:900; line-height:1.1; }
+    .pins { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:7px; margin-top:10px; }
+    .pin-btn { padding:12px 0; font-size:17px; background:#0f172a; border:1px solid #475569; }
+    .pin-btn.selected { background:var(--activeBg); color:var(--activeFg); border-color:var(--activeBg); }
+    .banner { border-radius:12px; padding:10px 12px; font-size:14px; font-weight:800; }
+    .banner.team-a, .banner.team-b { background:var(--activeBg); color:var(--activeFg); }
+    .action-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+    .action-submit { grid-column:1 / -1; }
+    .calc-box { background:#0f172a; border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:10px 12px; margin-top:10px; font-size:13px; overflow-wrap:anywhere; }
+    .table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table { width:100%; min-width:410px; border-collapse:collapse; font-size:13px; }
+    th,td { padding:7px 5px; border-bottom:1px solid rgba(255,255,255,.08); text-align:left; white-space:nowrap; }
+    .log { max-height:170px; overflow:auto; font-size:13px; display:grid; gap:6px; }
+    .log-item { background:#0f172a; padding:7px 9px; border-radius:8px; }
+
+    /* Opálos háttér + kiemelt elfogadó kártya */
+    body.awaiting-confirm .wrap {
+      opacity: .24;
+      pointer-events: none;
+      filter: blur(1px);
+      transition: opacity .2s ease;
+    }
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.58);
+    }
+    body.awaiting-confirm .confirm-overlay {
+      display: flex;
+    }
+    .confirm-modal {
+      width: 100%;
+      max-width: 360px;
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      border-radius: 18px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+    .confirm-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .confirm-question {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.35;
+      margin-bottom: 6px;
+    }
+    .confirm-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .confirm-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="top-bar">
+      <h1>Mölkky 2v2</h1>
+      <div class="stake-row">
+        <label class="muted" for="stakeInput">Tét/fő:</label>
+        <input type="number" id="stakeInput" value="500" min="0" step="100" />
+      </div>
+    </div>
+    <div class="muted subtitle-line">3 meccs • AT, KB, MÁ, VT • 3 hiba = bukó</div>
+
+    <div class="icon-toolbar">
+      <button class="icon-btn bad" id="resetAllBtn" type="button" title="Új kör" aria-label="Új kör">
+        <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 28 8 A 20 20 0 0 1 45.3 18" />
+          <path d="M 47.4 12.8 L 45.8 18.8 L 39.9 17.3" />
+          <path d="M 45.3 38 A 20 20 0 0 1 25.4 47.9" />
+          <path d="M 30.1 51.1 L 24.6 47.8 L 28.0 42.3" />
+          <path d="M 10.7 38 A 20 20 0 0 1 13.0 15.8" />
+          <path d="M 7.8 18.3 L 13.6 15.2 L 15.7 21.1" />
+        </svg>
+      </button>
+
+      <button class="icon-btn warn" id="coinBtn" type="button" title="Sorsolás (kezdő csapat)" aria-label="Sorsolás">
+        <svg viewBox="0 0 96 56" fill="none">
+          <text x="5" y="38" fill="currentColor" font-size="28" font-weight="900" font-family="system-ui,sans-serif">A</text>
+          <line x1="33" y1="28" x2="63" y2="28" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" />
+          <polyline points="40,20 31.5,28 40,36" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+          <polyline points="56,20 64.5,28 56,36" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+          <text x="70" y="38" fill="currentColor" font-size="28" font-weight="900" font-family="system-ui,sans-serif">B</text>
+        </svg>
+      </button>
+
+      <button class="icon-btn pins-toggle" id="toggleSetupBtn" type="button" title="Layout" aria-label="Layout">
+        <svg viewBox="90 18 180 164" fill="#ffffff">
+          <circle cx="135" cy="40" r="17" />
+          <circle cx="180" cy="40" r="17" />
+          <circle cx="225" cy="40" r="17" />
+          <circle cx="112.5" cy="80" r="17" />
+          <circle cx="157.5" cy="80" r="17" />
+          <circle cx="202.5" cy="80" r="17" />
+          <circle cx="247.5" cy="80" r="17" />
+          <circle cx="135" cy="120" r="17" />
+          <circle cx="180" cy="120" r="17" />
+          <circle cx="225" cy="120" r="17" />
+          <circle cx="157.5" cy="160" r="17" />
+          <circle cx="202.5" cy="160" r="17" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="icon-labels">
+      <span>Új kör</span>
+      <span>Sorsolás</span>
+      <span>Layout</span>
+    </div>
+  </div>
+
+  <div class="card" id="setupCard">
+    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <h2 style="margin:0;">Bábuk felállítási elrendezése</h2>
+      <button id="closeSetupBtn" type="button" style="padding:7px 11px; font-size:13px;">Bezárás</button>
+    </div>
+    <svg viewBox="0 0 360 190" width="100%" style="max-width:440px; display:block; margin:auto; background:#0f172a; border-radius:12px; padding:8px;">
+      <circle cx="135" cy="40" r="18" fill="#e2e8f0"/><text x="135" y="46" text-anchor="middle" font-weight="800" fill="#0f172a">7</text>
+      <circle cx="180" cy="40" r="18" fill="#e2e8f0"/><text x="180" y="46" text-anchor="middle" font-weight="800" fill="#0f172a">9</text>
+      <circle cx="225" cy="40" r="18" fill="#e2e8f0"/><text x="225" y="46" text-anchor="middle" font-weight="800" fill="#0f172a">8</text>
+      <circle cx="112" cy="80" r="18" fill="#e2e8f0"/><text x="112" y="86" text-anchor="middle" font-weight="800" fill="#0f172a">5</text>
+      <circle cx="157" cy="80" r="18" fill="#e2e8f0"/><text x="157" y="86" text-anchor="middle" font-weight="800" fill="#0f172a">11</text>
+      <circle cx="202" cy="80" r="18" fill="#e2e8f0"/><text x="202" y="86" text-anchor="middle" font-weight="800" fill="#0f172a">12</text>
+      <circle cx="247" cy="80" r="18" fill="#e2e8f0"/><text x="247" y="86" text-anchor="middle" font-weight="800" fill="#0f172a">6</text>
+      <circle cx="135" cy="120" r="18" fill="#e2e8f0"/><text x="135" y="126" text-anchor="middle" font-weight="800" fill="#0f172a">3</text>
+      <circle cx="180" cy="120" r="18" fill="#e2e8f0"/><text x="180" y="126" text-anchor="middle" font-weight="800" fill="#0f172a">10</text>
+      <circle cx="225" cy="120" r="18" fill="#e2e8f0"/><text x="225" y="126" text-anchor="middle" font-weight="800" fill="#0f172a">4</text>
+      <circle cx="157" cy="160" r="18" fill="#e2e8f0"/><text x="157" y="166" text-anchor="middle" font-weight="800" fill="#0f172a">1</text>
+      <circle cx="202" cy="160" r="18" fill="#e2e8f0"/><text x="202" y="166" text-anchor="middle" font-weight="800" fill="#0f172a">2</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <h2 id="matchTitle">1. meccs</h2>
+      <div class="row" id="matchTabs"></div>
+    </div>
+    <div class="banner" id="turnBanner" style="margin-top:8px;"></div>
+
+    <div class="grid-scores" style="margin-top:10px;">
+      <div class="team-box team-a" id="boxA">
+        <div class="muted" id="labelA">A csapat</div>
+        <div class="big" id="scoreA">0</div>
+        <div class="muted" id="missesA">Hibák: 0/3</div>
+      </div>
+      <div class="team-box team-b" id="boxB">
+        <div class="muted" id="labelB">B csapat</div>
+        <div class="big" id="scoreB">0</div>
+        <div class="muted" id="missesB">Hibák: 0/3</div>
+      </div>
+    </div>
+
+    <div class="calc-box" id="winCalc"></div>
+
+    <div class="pins" id="pinsGrid"></div>
+    <div class="action-grid">
+      <button class="banner team-a action-submit" id="submitThrowBtn" type="button">Dobás rögzítése</button>
+      <button class="warn" id="missBtn" type="button">0 (Hiba)</button>
+      <button id="undoBtn" type="button">Visszavonás</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Játékosonkénti hozzájárulás (3 meccs)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Játékos</th>
+            <th>Dobás</th>
+            <th>Hiba</th>
+            <th>Pont</th>
+            <th>Győzelem</th>
+            <th>Egyenleg</th>
+          </tr>
+        </thead>
+        <tbody id="statsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Meccsnapló</h3>
+    <div class="log" id="logBox"></div>
+  </div>
+</div>
+
+<!-- Kiemelt megerősítő ablak -->
+<div class="confirm-overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmQuestion">
+  <div class="confirm-modal">
+    <div class="confirm-badge" id="confirmWinnerBadge">🏆 A csapat nyert</div>
+    <div class="confirm-question" id="confirmQuestion">Rögzíted az 1. meccs végeredményét?</div>
+    <div class="confirm-sub" id="confirmSub">Az „Igen” lezárja a visszavonást és indítja a következő meccset.</div>
+    <div class="confirm-btns">
+      <button class="confirm-no" id="confirmNoBtn" type="button">Nem</button>
+      <button class="confirm-yes" id="confirmYesBtn" type="button">Igen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PLAYERS = ['AT', 'KB', 'MÁ', 'VT'];
+const MATCHES = [
+  { name: '1. meccs', a: ['AT', 'KB'], b: ['MÁ', 'VT'] },
+  { name: '2. meccs', a: ['AT', 'MÁ'], b: ['KB', 'VT'] },
+  { name: '3. meccs', a: ['AT', 'VT'], b: ['KB', 'MÁ'] },
+];
+const STORAGE_KEY = 'molkky_2v2_state_v10';
+
+function emptyPlayerStats() {
+  return Object.fromEntries(PLAYERS.map(p => [p, { throws: 0, misses: 0, points: 0 }]));
+}
+
+function freshMatch(starterTeam = 'A') {
+  return {
+    starterTeam,
+    aScore: 0, bScore: 0,
+    aMisses: 0, bMisses: 0,
+    aTurnIdx: 0, bTurnIdx: 0,
+    currentTeam: starterTeam,
+    winner: null,
+    winReason: null,
+    confirmed: false,
+    playerStats: emptyPlayerStats(),
+    history: [],
+    log: []
+  };
+}
+
+function createInitialState() {
+  return {
+    stake: 500,
+    activeMatch: 0,
+    showSetup: true,
+    matches: [freshMatch('A'), freshMatch('B'), freshMatch('A')],
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createInitialState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.matches) || parsed.matches.length !== 3) {
+      return createInitialState();
+    }
+    return {
+      ...createInitialState(),
+      ...parsed,
+      matches: parsed.matches.map((m, i) => ({
+        ...freshMatch(i === 1 ? 'B' : 'A'),
+        ...m,
+        playerStats: { ...emptyPlayerStats(), ...(m?.playerStats || {}) },
+        history: Array.isArray(m?.history) ? m.history : [],
+        log: Array.isArray(m?.log) ? m.log : [],
+      })),
+    };
+  } catch {
+    return createInitialState();
+  }
+}
+
+let state = loadState();
+let selectedPins = new Set();
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+function isMatchUnlocked(i) {
+  if (i === 0) return true;
+  return Boolean(state.matches[i - 1].confirmed);
+}
+
+function currentThrower(m) {
+  const matchDef = MATCHES[state.activeMatch];
+  return m.currentTeam === 'A' ? matchDef.a[m.aTurnIdx % 2] : matchDef.b[m.bTurnIdx % 2];
+}
+
+function applyPoints(score, gained) {
+  const next = score + gained;
+  return next > 50 ? 25 : next;
+}
+
+function calcNeededOptions(score) {
+  const need = 50 - score;
+  if (need <= 0) return { need: 0, options: [] };
+  const options = [];
+  if (need >= 1 && need <= 12) options.push(`${need} (1 bábú)`);
+  if (need >= 2 && need <= 12) options.push(`bármely ${need} bábú (${need} bábú)`);
+  return { need, options };
+}
+
+function recordThrow(pins) {
+  const idx = state.activeMatch;
+  if (!isMatchUnlocked(idx)) return;
+  const m = state.matches[idx];
+  if (m.winner || m.confirmed) return;
+
+  const team = m.currentTeam;
+  const player = currentThrower(m);
+
+  m.history.push(JSON.stringify({
+    aScore: m.aScore, bScore: m.bScore,
+    aMisses: m.aMisses, bMisses: m.bMisses,
+    aTurnIdx: m.aTurnIdx, bTurnIdx: m.bTurnIdx,
+    currentTeam: m.currentTeam, winner: m.winner, winReason: m.winReason, confirmed: m.confirmed,
+    playerStats: JSON.parse(JSON.stringify(m.playerStats)),
+    log: [...m.log]
+  }));
+
+  const ps = m.playerStats[player];
+  ps.throws += 1;
+
+  const count = pins.length;
+  if (count === 0) {
+    ps.misses += 1;
+    if (team === 'A') {
+      m.aMisses += 1;
+      m.log.unshift(`${player} (A): 0 (hiba ${m.aMisses}/3)`);
+      if (m.aMisses >= 3) {
+        m.winner = 'B';
+        m.winReason = '3 hiba miatt A csapat vesztett';
+        m.log.unshift('❌ A csapat 3 hibát vétett – B csapat nyert!');
+      }
+    } else {
+      m.bMisses += 1;
+      m.log.unshift(`${player} (B): 0 (hiba ${m.bMisses}/3)`);
+      if (m.bMisses >= 3) {
+        m.winner = 'A';
+        m.winReason = '3 hiba miatt B csapat vesztett';
+        m.log.unshift('❌ B csapat 3 hibát vétett – A csapat nyert!');
+      }
+    }
+  } else {
+    const gained = count === 1 ? pins[0] : count;
+    ps.points += gained;
+    if (team === 'A') {
+      m.aMisses = 0;
+      m.aScore = applyPoints(m.aScore, gained);
+      m.log.unshift(`${player} (A): +${gained} pont [${pins.join(',')}] → ${m.aScore}`);
+      if (m.aScore === 50) { m.winner = 'A'; m.winReason = '50 pont'; }
+    } else {
+      m.bMisses = 0;
+      m.bScore = applyPoints(m.bScore, gained);
+      m.log.unshift(`${player} (B): +${gained} pont [${pins.join(',')}] → ${m.bScore}`);
+      if (m.bScore === 50) { m.winner = 'B'; m.winReason = '50 pont'; }
+    }
+  }
+
+  if (team === 'A') m.aTurnIdx += 1;
+  else m.bTurnIdx += 1;
+
+  if (!m.winner) {
+    m.currentTeam = team === 'A' ? 'B' : 'A';
+  }
+
+  selectedPins.clear();
+  saveState();
+  render();
+}
+
+function undo() {
+  const m = state.matches[state.activeMatch];
+  if (m.confirmed || !m.history.length) return;
+  const prev = JSON.parse(m.history.pop());
+  Object.assign(m, prev);
+  selectedPins.clear();
+  saveState();
+  render();
+}
+
+function confirmMatchYes() {
+  const idx = state.activeMatch;
+  const m = state.matches[idx];
+  if (!m.winner || m.confirmed) return;
+
+  m.confirmed = true;
+  m.history = [];
+  m.log.unshift('🔒 Eredmény rögzítve – visszavonás lezárva.');
+
+  if (idx < MATCHES.length - 1) {
+    state.activeMatch = idx + 1;
+  }
+  selectedPins.clear();
+  saveState();
+  render();
+}
+
+function confirmMatchNo() {
+  // Visszalép az utolsó dobás előtti állapotra, ha elütés történt
+  undo();
+}
+
+function computeTotals() {
+  const stake = Number(state.stake) || 0;
+  const balance = Object.fromEntries(PLAYERS.map(p => [p, 0]));
+  const wins = Object.fromEntries(PLAYERS.map(p => [p, 0]));
+  const throws = Object.fromEntries(PLAYERS.map(p => [p, 0]));
+  const misses = Object.fromEntries(PLAYERS.map(p => [p, 0]));
+  const points = Object.fromEntries(PLAYERS.map(p => [p, 0]));
+
+  state.matches.forEach((m, idx) => {
+    const def = MATCHES[idx];
+    PLAYERS.forEach(p => {
+      throws[p] += m.playerStats[p].throws;
+      misses[p] += m.playerStats[p].misses;
+      points[p] += m.playerStats[p].points;
+    });
+    if (!m.winner) return;
+    const winners = m.winner === 'A' ? def.a : def.b;
+    const losers = m.winner === 'A' ? def.b : def.a;
+    winners.forEach(p => { wins[p] += 1; balance[p] += stake; });
+    losers.forEach(p => { balance[p] -= stake; });
+  });
+
+  return { balance, wins, throws, misses, points };
+}
+
+function render() {
+  let idx = Math.min(Math.max(Number(state.activeMatch) || 0, 0), MATCHES.length - 1);
+  while (idx > 0 && !isMatchUnlocked(idx)) idx -= 1;
+  state.activeMatch = idx;
+
+  const def = MATCHES[idx];
+  const m = state.matches[idx];
+  const awaitingConfirm = Boolean(m.winner && !m.confirmed);
+
+  document.body.classList.toggle('awaiting-confirm', awaitingConfirm);
+
+  if (awaitingConfirm) {
+    const winPlayers = m.winner === 'A' ? def.a.join(' + ') : def.b.join(' + ');
+    document.getElementById('confirmWinnerBadge').textContent = `🏆 ${m.winner} csapat nyert (${winPlayers})`;
+    document.getElementById('confirmQuestion').textContent =
+      idx < MATCHES.length - 1
+        ? `Rögzíted a(z) ${idx + 1}. meccs végeredményét?`
+        : 'Rögzíted a 3. meccs végeredményét és lezárod a kört?';
+    document.getElementById('confirmSub').textContent =
+      idx < MATCHES.length - 1
+        ? `„Igen” esetén indul a(z) ${idx + 2}. meccs, a visszavonás pedig lezárul. „Nem” esetén visszavonod az utolsó dobást.`
+        : '„Igen” esetén véglegesíted a kört. „Nem” esetén visszavonod az utolsó dobást.';
+  }
+
+  document.getElementById('stakeInput').value = state.stake;
+  document.getElementById('matchTitle').textContent = `${def.name} (${def.a.join('+')} vs ${def.b.join('+')})`;
+
+  const isSetupOpen = Boolean(state.showSetup);
+  document.getElementById('setupCard').style.display = isSetupOpen ? 'block' : 'none';
+  document.getElementById('toggleSetupBtn').disabled = isSetupOpen;
+
+  const tabs = document.getElementById('matchTabs');
+  tabs.innerHTML = '';
+  MATCHES.forEach((mt, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const matchObj = state.matches[i];
+    const unlocked = isMatchUnlocked(i);
+    const tag = matchObj.confirmed ? ' 🔒' : (matchObj.winner ? ` (${matchObj.winner})` : (!unlocked ? ' ⏳' : ''));
+    btn.textContent = `${i + 1}.${tag}`;
+    btn.disabled = !unlocked;
+    if (i === idx) btn.style.outline = '2px solid #22c55e';
+    btn.onclick = () => {
+      if (!isMatchUnlocked(i)) return;
+      state.activeMatch = i;
+      selectedPins.clear();
+      saveState();
+      render();
+    };
+    tabs.appendChild(btn);
+  });
+
+  document.getElementById('labelA').textContent = `A csapat (${def.a.join(' + ')})`;
+  document.getElementById('labelB').textContent = `B csapat (${def.b.join(' + ')})`;
+  document.getElementById('scoreA').textContent = m.aScore;
+  document.getElementById('scoreB').textContent = m.bScore;
+  document.getElementById('missesA').textContent = `Hibák: ${m.aMisses}/3`;
+  document.getElementById('missesB').textContent = `Hibák: ${m.bMisses}/3`;
+
+  const boxA = document.getElementById('boxA');
+  const boxB = document.getElementById('boxB');
+  boxA.classList.toggle('active', !m.winner && m.currentTeam === 'A');
+  boxB.classList.toggle('active', !m.winner && m.currentTeam === 'B');
+
+  const banner = document.getElementById('turnBanner');
+  banner.className = `banner ${m.currentTeam === 'A' ? 'team-a' : 'team-b'}`;
+  if (m.winner) {
+    const winTeam = m.winner === 'A' ? def.a.join(' + ') : def.b.join(' + ');
+    const statusLabel = m.confirmed ? ' (Rögzítve)' : ' (Jóváhagyásra vár)';
+    banner.textContent = `🏆 Nyert: ${m.winner} csapat (${winTeam}) – ${m.winReason}${statusLabel}`;
+  } else {
+    const nextPlayer = currentThrower(m);
+    banner.textContent = `▶ KÖVETKEZIK: ${nextPlayer} (${m.currentTeam} csapat)`;
+  }
+
+  const activeScore = m.currentTeam === 'A' ? m.aScore : m.bScore;
+  const calc = calcNeededOptions(activeScore);
+  const calcEl = document.getElementById('winCalc');
+  if (m.winner) {
+    calcEl.innerHTML = `<strong>Meccs vége:</strong> ${m.winReason}${m.confirmed ? ' • Visszavonás végleg letiltva.' : ''}`;
+  } else {
+    const optText = calc.options.length
+      ? calc.options.join('  |  ')
+      : 'még nem zárható le 1 dobással (25-re dob vissza, ha túllép)';
+    calcEl.innerHTML =
+      `<strong>Győzelmi kalkulátor (${m.currentTeam} csapat – ${activeScore} pont):</strong> ` +
+      `még <strong>${calc.need}</strong> pont kell → ${optText}`;
+  }
+
+  const pinsGrid = document.getElementById('pinsGrid');
+  pinsGrid.innerHTML = '';
+  for (let n = 1; n <= 12; n++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pin-btn' + (selectedPins.has(n) ? ' selected' : '');
+    b.textContent = n;
+    b.disabled = Boolean(m.winner) || m.confirmed;
+    b.onclick = () => {
+      if (selectedPins.has(n)) selectedPins.delete(n); else selectedPins.add(n);
+      render();
+    };
+    pinsGrid.appendChild(b);
+  }
+
+  const submitBtn = document.getElementById('submitThrowBtn');
+  submitBtn.className = `banner action-submit ${m.currentTeam === 'A' ? 'team-a' : 'team-b'}`;
+  submitBtn.disabled = Boolean(m.winner) || m.confirmed || selectedPins.size === 0;
+  document.getElementById('missBtn').disabled = Boolean(m.winner) || m.confirmed;
+  document.getElementById('undoBtn').disabled = m.confirmed || m.history.length === 0;
+
+  const totals = computeTotals();
+  const tbody = document.getElementById('statsBody');
+  tbody.innerHTML = PLAYERS.map(p => {
+    const val = totals.balance[p];
+    const sign = val > 0 ? '+' : '';
+    return `<tr>
+      <td><strong>${p}</strong></td>
+      <td>${totals.throws[p]}</td>
+      <td>${totals.misses[p]}</td>
+      <td>${totals.points[p]}</td>
+      <td>${totals.wins[p]} / 3</td>
+      <td><strong>${sign}${val.toLocaleString('hu-HU')} Ft</strong></td>
+    </tr>`;
+  }).join('');
+
+  const logBox = document.getElementById('logBox');
+  logBox.innerHTML = m.log.length
+    ? m.log.map(line => `<div class="log-item">${line}</div>`).join('')
+    : '<div class="muted">Még nincs dobás ebben a meccsben.</div>';
+}
+
+document.getElementById('submitThrowBtn').onclick = () => recordThrow([...selectedPins]);
+document.getElementById('missBtn').onclick = () => recordThrow([]);
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('confirmYesBtn').onclick = confirmMatchYes;
+document.getElementById('confirmNoBtn').onclick = confirmMatchNo;
+document.getElementById('stakeInput').onchange = (e) => { state.stake = Math.max(0, Number(e.target.value) || 0); saveState(); render(); };
+document.getElementById('toggleSetupBtn').onclick = () => {
+  state.showSetup = true;
+  saveState();
+  render();
+};
+document.getElementById('closeSetupBtn').onclick = () => {
+  state.showSetup = false;
+  saveState();
+  render();
+};
+document.getElementById('coinBtn').onclick = () => {
+  const starter = Math.random() < 0.5 ? 'A' : 'B';
+  const m = state.matches[state.activeMatch];
+  if (!m.confirmed && m.history.length === 0) {
+    m.starterTeam = starter;
+    m.currentTeam = starter;
+  }
+  saveState();
+  render();
+};
+document.getElementById('resetAllBtn').onclick = () => {
+  if (!confirm('Biztosan új 3 meccses kört indítasz?')) return;
+  const starter = Math.random() < 0.5 ? 'A' : 'B';
+  state = {
+    ...createInitialState(),
+    stake: state.stake,
+    showSetup: state.showSetup,
+    matches: [freshMatch(starter), freshMatch(starter === 'A' ? 'B' : 'A'), freshMatch(starter)],
+  };
+  saveState();
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
