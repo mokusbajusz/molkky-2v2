@@ -54,7 +54,6 @@
     button.warn { background:var(--warn); color:#1c1917; }
     button.bad { background:var(--bad); color:#fff; }
     button.pins-toggle { background:var(--pinsBtn); color:#ffffff; }
-    button.pins-toggle:disabled { opacity:1; background:#1e3a5f; color:#ffffff; }
     button.confirm-yes { background:#22c55e; color:#052e16; font-size:16px; padding:12px; }
     button.confirm-no { background:#334155; color:#f8fafc; font-size:16px; padding:12px; border:1px solid rgba(255,255,255,.18); }
     button:disabled { opacity:.38; cursor:not-allowed; }
@@ -84,13 +83,15 @@
     .log { max-height:170px; overflow:auto; font-size:13px; display:grid; gap:6px; }
     .log-item { background:#0f172a; padding:7px 9px; border-radius:8px; }
 
-    /* Opálos háttér + kiemelt elfogadó kártya */
-    body.awaiting-confirm .wrap {
-      opacity: .24;
+    /* Opálos háttér + kiemelt modális ablakok */
+    body.awaiting-confirm .wrap,
+    body.setup-open .wrap {
+      opacity: .16;
       pointer-events: none;
-      filter: blur(1px);
+      filter: blur(3px);
       transition: opacity .2s ease;
     }
+
     .confirm-overlay {
       position: fixed;
       inset: 0;
@@ -99,7 +100,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: rgba(2, 6, 23, 0.58);
+      background: rgba(2, 6, 23, 0.72);
     }
     body.awaiting-confirm .confirm-overlay {
       display: flex;
@@ -139,6 +140,86 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+    }
+
+    /* Teljes képernyős / nagyított bábuelrendezés modál */
+    .setup-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding:
+        calc(8px + env(safe-area-inset-top))
+        calc(8px + env(safe-area-inset-right))
+        calc(12px + env(safe-area-inset-bottom))
+        calc(8px + env(safe-area-inset-left));
+      background: rgba(2, 6, 23, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    body.setup-open:not(.awaiting-confirm) .setup-overlay {
+      display: flex;
+    }
+    .setup-modal {
+      width: 100%;
+      height: 100%;
+      max-width: 720px;
+      max-height: 96dvh;
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+    }
+    .setup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .setup-title {
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .close-x-btn {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 26px;
+      line-height: 1;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .setup-board-wrap {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      background: #0f172a;
+      border-radius: 16px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,.1);
+    }
+    .setup-svg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
     }
   </style>
 </head>
@@ -201,27 +282,6 @@
     </div>
   </div>
 
-  <div class="card" id="setupCard">
-    <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-      <h2 style="margin:0;">Bábuk felállítási elrendezése</h2>
-      <button id="closeSetupBtn" type="button" style="padding:7px 11px; font-size:13px;">Bezárás</button>
-    </div>
-    <svg viewBox="0 0 360 190" width="100%" style="max-width:440px; display:block; margin:auto; background:#0f172a; border-radius:12px; padding:8px;">
-      <circle cx="135" cy="40" r="18" fill="#e2e8f0"/><text x="135" y="46" text-anchor="middle" font-weight="800" fill="#0f172a">7</text>
-      <circle cx="180" cy="40" r="18" fill="#e2e8f0"/><text x="180" y="46" text-anchor="middle" font-weight="800" fill="#0f172a">9</text>
-      <circle cx="225" cy="40" r="18" fill="#e2e8f0"/><text x="225" y="46" text-anchor="middle" font-weight="800" fill="#0f172a">8</text>
-      <circle cx="112" cy="80" r="18" fill="#e2e8f0"/><text x="112" y="86" text-anchor="middle" font-weight="800" fill="#0f172a">5</text>
-      <circle cx="157" cy="80" r="18" fill="#e2e8f0"/><text x="157" y="86" text-anchor="middle" font-weight="800" fill="#0f172a">11</text>
-      <circle cx="202" cy="80" r="18" fill="#e2e8f0"/><text x="202" y="86" text-anchor="middle" font-weight="800" fill="#0f172a">12</text>
-      <circle cx="247" cy="80" r="18" fill="#e2e8f0"/><text x="247" y="86" text-anchor="middle" font-weight="800" fill="#0f172a">6</text>
-      <circle cx="135" cy="120" r="18" fill="#e2e8f0"/><text x="135" y="126" text-anchor="middle" font-weight="800" fill="#0f172a">3</text>
-      <circle cx="180" cy="120" r="18" fill="#e2e8f0"/><text x="180" y="126" text-anchor="middle" font-weight="800" fill="#0f172a">10</text>
-      <circle cx="225" cy="120" r="18" fill="#e2e8f0"/><text x="225" y="126" text-anchor="middle" font-weight="800" fill="#0f172a">4</text>
-      <circle cx="157" cy="160" r="18" fill="#e2e8f0"/><text x="157" y="166" text-anchor="middle" font-weight="800" fill="#0f172a">1</text>
-      <circle cx="202" cy="160" r="18" fill="#e2e8f0"/><text x="202" y="166" text-anchor="middle" font-weight="800" fill="#0f172a">2</text>
-    </svg>
-  </div>
-
   <div class="card">
     <div class="row" style="justify-content:space-between;">
       <h2 id="matchTitle">1. meccs</h2>
@@ -277,6 +337,36 @@
   </div>
 </div>
 
+<!-- Nagyított bábuelrendezés modál (jobb kezes X gombbal) -->
+<div class="setup-overlay" id="setupOverlay" role="dialog" aria-modal="true" aria-labelledby="setupModalTitle">
+  <div class="setup-modal">
+    <div class="setup-header">
+      <div class="setup-title" id="setupModalTitle">Bábuk elrendezése</div>
+      <button class="close-x-btn" id="closeSetupBtn" type="button" aria-label="Bezárás" title="Bezárás">✕</button>
+    </div>
+<div class="setup-board-wrap">
+      <svg class="setup-svg" viewBox="0 0 384 424" preserveAspectRatio="xMidYMid meet">
+        <!-- 1. sor: 7, 9, 8 -->
+        <circle cx="96" cy="60" r="48" fill="#f8fafc"/><text x="96" y="76" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">7</text>
+        <circle cx="192" cy="60" r="48" fill="#f8fafc"/><text x="192" y="76" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">9</text>
+        <circle cx="288" cy="60" r="48" fill="#f8fafc"/><text x="288" y="76" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">8</text>
+        <!-- 2. sor: 5, 11, 12, 6 -->
+        <circle cx="48" cy="161" r="48" fill="#f8fafc"/><text x="48" y="177" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">5</text>
+        <circle cx="144" cy="161" r="48" fill="#f8fafc"/><text x="144" y="177" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">11</text>
+        <circle cx="240" cy="161" r="48" fill="#f8fafc"/><text x="240" y="177" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">12</text>
+        <circle cx="336" cy="161" r="48" fill="#f8fafc"/><text x="336" y="177" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">6</text>
+        <!-- 3. sor: 3, 10, 4 -->
+        <circle cx="96" cy="262" r="48" fill="#f8fafc"/><text x="96" y="278" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">3</text>
+        <circle cx="192" cy="262" r="48" fill="#f8fafc"/><text x="192" y="278" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">10</text>
+        <circle cx="288" cy="262" r="48" fill="#f8fafc"/><text x="288" y="278" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">4</text>
+        <!-- 4. sor: 1, 2 -->
+        <circle cx="144" cy="363" r="48" fill="#f8fafc"/><text x="144" y="379" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">1</text>
+        <circle cx="240" cy="363" r="48" fill="#f8fafc"/><text x="240" y="379" text-anchor="middle" font-size="45" font-weight="900" fill="#0f172a">2</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
 <!-- Kiemelt megerősítő ablak -->
 <div class="confirm-overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmQuestion">
   <div class="confirm-modal">
@@ -323,7 +413,7 @@ function createInitialState() {
   return {
     stake: 500,
     activeMatch: 0,
-    showSetup: true,
+    showSetup: false,
     matches: [freshMatch('A'), freshMatch('B'), freshMatch('A')],
   };
 }
@@ -339,6 +429,7 @@ function loadState() {
     return {
       ...createInitialState(),
       ...parsed,
+      showSetup: Boolean(parsed.showSetup),
       matches: parsed.matches.map((m, i) => ({
         ...freshMatch(i === 1 ? 'B' : 'A'),
         ...m,
@@ -482,7 +573,6 @@ function confirmMatchYes() {
 }
 
 function confirmMatchNo() {
-  // Visszalép az utolsó dobás előtti állapotra, ha elütés történt
   undo();
 }
 
@@ -519,8 +609,10 @@ function render() {
   const def = MATCHES[idx];
   const m = state.matches[idx];
   const awaitingConfirm = Boolean(m.winner && !m.confirmed);
+  const isSetupOpen = Boolean(state.showSetup) && !awaitingConfirm;
 
   document.body.classList.toggle('awaiting-confirm', awaitingConfirm);
+  document.body.classList.toggle('setup-open', isSetupOpen);
 
   if (awaitingConfirm) {
     const winPlayers = m.winner === 'A' ? def.a.join(' + ') : def.b.join(' + ');
@@ -537,10 +629,7 @@ function render() {
 
   document.getElementById('stakeInput').value = state.stake;
   document.getElementById('matchTitle').textContent = `${def.name} (${def.a.join('+')} vs ${def.b.join('+')})`;
-
-  const isSetupOpen = Boolean(state.showSetup);
-  document.getElementById('setupCard').style.display = isSetupOpen ? 'block' : 'none';
-  document.getElementById('toggleSetupBtn').disabled = isSetupOpen;
+  document.getElementById('toggleSetupBtn').disabled = awaitingConfirm;
 
   const tabs = document.getElementById('matchTabs');
   tabs.innerHTML = '';
